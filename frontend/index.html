@@ -10,6 +10,7 @@
             --primary-hover: #1d4ed8;
             --danger: #dc2626;
             --danger-hover: #b91c1c;
+            --success: #16a34a;
             --bg: #f8fafc;
             --card: #ffffff;
             --text: #1e293b;
@@ -17,11 +18,7 @@
             --border: #e2e8f0;
         }
 
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
 
         body {
             font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
@@ -41,13 +38,10 @@
             box-shadow: 0 2px 8px rgba(0,0,0,0.1);
         }
 
-        header h1 {
-            font-size: 1.4rem;
-            font-weight: 600;
-        }
+        header h1 { font-size: 1.4rem; font-weight: 600; }
 
         .container {
-            max-width: 900px;
+            max-width: 960px;
             margin: 2rem auto;
             padding: 0 1rem;
         }
@@ -63,15 +57,9 @@
         .card h2 {
             font-size: 1.25rem;
             margin-bottom: 1rem;
-            display: flex;
-            align-items: center;
-            gap: 0.5rem;
         }
 
-        /* Lista uczniów */
-        .student-list {
-            list-style: none;
-        }
+        .student-list { list-style: none; }
 
         .student-item {
             display: flex;
@@ -91,16 +79,9 @@
             background: #eff6ff;
         }
 
-        .student-item .name {
-            font-weight: 500;
-        }
+        .student-item .name { font-weight: 500; }
+        .student-item .id { color: var(--muted); font-size: 0.85rem; }
 
-        .student-item .id {
-            color: var(--muted);
-            font-size: 0.85rem;
-        }
-
-        /* Widok szczegółów */
         .back-btn {
             background: none;
             border: none;
@@ -108,14 +89,9 @@
             font-size: 0.95rem;
             cursor: pointer;
             margin-bottom: 1rem;
-            display: inline-flex;
-            align-items: center;
-            gap: 0.3rem;
         }
 
-        .back-btn:hover {
-            text-decoration: underline;
-        }
+        .back-btn:hover { text-decoration: underline; }
 
         .grades-table {
             width: 100%;
@@ -125,9 +101,10 @@
 
         .grades-table th,
         .grades-table td {
-            padding: 0.75rem 1rem;
+            padding: 0.75rem 0.75rem;
             text-align: left;
             border-bottom: 1px solid var(--border);
+            vertical-align: middle;
         }
 
         .grades-table th {
@@ -145,37 +122,39 @@
         .btn {
             display: inline-flex;
             align-items: center;
-            gap: 0.4rem;
-            padding: 0.5rem 1rem;
+            gap: 0.3rem;
+            padding: 0.4rem 0.75rem;
             border: none;
             border-radius: 6px;
-            font-size: 0.9rem;
+            font-size: 0.85rem;
             font-weight: 500;
             cursor: pointer;
             transition: background 0.15s;
         }
 
-        .btn-primary {
-            background: var(--primary);
-            color: white;
-        }
-
-        .btn-primary:hover {
-            background: var(--primary-hover);
-        }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-primary:hover { background: var(--primary-hover); }
 
         .btn-danger {
             background: var(--danger);
             color: white;
-            padding: 0.35rem 0.7rem;
+            padding: 0.3rem 0.6rem;
             font-size: 0.8rem;
         }
+        .btn-danger:hover { background: var(--danger-hover); }
 
-        .btn-danger:hover {
-            background: var(--danger-hover);
+        .btn-secondary {
+            background: #e2e8f0;
+            color: var(--text);
+            padding: 0.3rem 0.6rem;
+            font-size: 0.8rem;
         }
+        .btn-secondary:hover { background: #cbd5e1; }
 
-        /* Formularz dodawania oceny */
+        .btn-sm { padding: 0.25rem 0.5rem; font-size: 0.75rem; }
+
+        .actions { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+
         .form-row {
             display: flex;
             gap: 0.75rem;
@@ -201,7 +180,7 @@
             border: 1px solid var(--border);
             border-radius: 6px;
             font-size: 0.95rem;
-            min-width: 140px;
+            min-width: 120px;
         }
 
         input:focus, select:focus {
@@ -210,12 +189,7 @@
             box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
         }
 
-        .empty {
-            color: var(--muted);
-            text-align: center;
-            padding: 2rem;
-        }
-
+        .empty { color: var(--muted); text-align: center; padding: 2rem; }
         .error {
             background: #fef2f2;
             color: #b91c1c;
@@ -224,15 +198,60 @@
             margin-bottom: 1rem;
             border: 1px solid #fecaca;
         }
+        .loading { text-align: center; color: var(--muted); padding: 2rem; }
+        .hidden { display: none !important; }
 
-        .loading {
-            text-align: center;
-            color: var(--muted);
-            padding: 2rem;
+        /* Modal historii */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.4);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            padding: 1rem;
         }
 
-        .hidden {
-            display: none !important;
+        .modal {
+            background: white;
+            border-radius: 12px;
+            max-width: 560px;
+            width: 100%;
+            max-height: 80vh;
+            overflow-y: auto;
+            padding: 1.5rem;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+        }
+
+        .modal h3 { margin-bottom: 1rem; }
+
+        .history-item {
+            padding: 0.75rem;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            margin-bottom: 0.5rem;
+            font-size: 0.9rem;
+        }
+
+        .history-item .action {
+            font-weight: 600;
+            text-transform: uppercase;
+            font-size: 0.75rem;
+            color: var(--primary);
+        }
+
+        .history-item .meta {
+            color: var(--muted);
+            font-size: 0.8rem;
+            margin-top: 0.25rem;
+        }
+
+        .edit-row {
+            display: flex;
+            gap: 0.5rem;
+            align-items: center;
+            flex-wrap: wrap;
         }
     </style>
 </head>
@@ -272,13 +291,11 @@
                     <div class="form-row">
                         <div class="form-group">
                             <label>Przedmiot</label>
-                            <input type="text" id="new-subject" placeholder="np. Matematyka" required>
+                            <input type="text" id="new-subject" placeholder="np. Matematyka">
                         </div>
                         <div class="form-group">
                             <label>Ocena</label>
                             <select id="new-grade">
-                                <option value="1">1</option>
-                                <option value="1.5">1.5</option>
                                 <option value="2">2</option>
                                 <option value="2.5">2.5</option>
                                 <option value="3">3</option>
@@ -286,9 +303,11 @@
                                 <option value="4">4</option>
                                 <option value="4.5">4.5</option>
                                 <option value="5">5</option>
-                                <option value="5.5">5.5</option>
-                                <option value="6">6</option>
                             </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Wystawił</label>
+                            <input type="text" id="new-changed-by" value="Nauczyciel" placeholder="Imię i nazwisko">
                         </div>
                         <button class="btn btn-primary" onclick="addGrade()">Dodaj ocenę</button>
                     </div>
@@ -297,8 +316,18 @@
         </div>
     </div>
 
+    <!-- Modal historii -->
+    <div id="history-modal" class="modal-overlay hidden" onclick="closeHistory(event)">
+        <div class="modal" onclick="event.stopPropagation()">
+            <h3 id="history-title">Historia zmian</h3>
+            <div id="history-content"></div>
+            <button class="btn btn-secondary" style="margin-top: 1rem;" onclick="closeHistory()">Zamknij</button>
+        </div>
+    </div>
+
     <script>
         const API = "http://localhost:3000";
+        const ALLOWED_GRADES = [2, 2.5, 3, 3.5, 4, 4.5, 5];
         let currentStudentId = null;
 
         // ========== POMOCNICZE ==========
@@ -313,6 +342,12 @@
             }
             if (res.status === 204) return null;
             return res.json();
+        }
+
+        function gradeOptions(selected) {
+            return ALLOWED_GRADES.map(g =>
+                `<option value="${g}" ${Number(selected) === g ? "selected" : ""}>${g}</option>`
+            ).join("");
         }
 
         function showList() {
@@ -367,7 +402,6 @@
                 const student = await api(`/api/students/${id}`);
                 nameEl.textContent = `${student.first_name} ${student.last_name}`;
                 infoEl.innerHTML = `<p style="color: var(--muted);">ID: ${student.id}</p>`;
-
                 renderGrades(student.grades || []);
             } catch (e) {
                 nameEl.textContent = "Błąd";
@@ -388,16 +422,28 @@
                         <tr>
                             <th>Przedmiot</th>
                             <th>Ocena</th>
-                            <th></th>
+                            <th>Akcje</th>
                         </tr>
                     </thead>
                     <tbody>
                         ${grades.map(g => `
-                            <tr>
+                            <tr id="grade-row-${g.id}">
                                 <td>${g.subject}</td>
-                                <td><span class="grade-value">${g.grade}</span></td>
                                 <td>
-                                    <button class="btn btn-danger" onclick="deleteGrade(${g.id})">Usuń</button>
+                                    <span class="grade-value" id="grade-val-${g.id}">${g.grade}</span>
+                                    <span id="grade-edit-${g.id}" class="hidden edit-row">
+                                        <select id="edit-grade-${g.id}">${gradeOptions(g.grade)}</select>
+                                        <input type="text" id="edit-by-${g.id}" value="Nauczyciel" placeholder="Wystawił" style="min-width:100px;">
+                                        <button class="btn btn-primary btn-sm" onclick="saveGrade(${g.id})">Zapisz</button>
+                                        <button class="btn btn-secondary btn-sm" onclick="cancelEdit(${g.id}, ${g.grade})">Anuluj</button>
+                                    </span>
+                                </td>
+                                <td>
+                                    <div class="actions" id="grade-actions-${g.id}">
+                                        <button class="btn btn-secondary btn-sm" onclick="startEdit(${g.id})">Edytuj</button>
+                                        <button class="btn btn-secondary btn-sm" onclick="showHistory(${g.id})">Historia</button>
+                                        <button class="btn btn-danger btn-sm" onclick="deleteGrade(${g.id})">Usuń</button>
+                                    </div>
                                 </td>
                             </tr>
                         `).join("")}
@@ -406,10 +452,11 @@
             `;
         }
 
-        // ========== DODAWANIE / USUWANIE OCEN ==========
+        // ========== DODAWANIE ==========
         async function addGrade() {
             const subject = document.getElementById("new-subject").value.trim();
             const grade = parseFloat(document.getElementById("new-grade").value);
+            const changed_by = document.getElementById("new-changed-by").value.trim() || "Nauczyciel";
 
             if (!subject) {
                 alert("Podaj nazwę przedmiotu");
@@ -421,27 +468,106 @@
                     method: "POST",
                     body: JSON.stringify({
                         student_id: currentStudentId,
-                        subject: subject,
-                        grade: grade
+                        subject,
+                        grade,
+                        changed_by
                     })
                 });
                 document.getElementById("new-subject").value = "";
-                // Odśwież szczegóły
                 openStudent(currentStudentId);
             } catch (e) {
                 alert("Błąd przy dodawaniu oceny: " + e.message);
             }
         }
 
+        // ========== EDYCJA ==========
+        function startEdit(gradeId) {
+            document.getElementById(`grade-val-${gradeId}`).classList.add("hidden");
+            document.getElementById(`grade-edit-${gradeId}`).classList.remove("hidden");
+            document.getElementById(`grade-actions-${gradeId}`).classList.add("hidden");
+        }
+
+        function cancelEdit(gradeId, originalGrade) {
+            document.getElementById(`grade-val-${gradeId}`).classList.remove("hidden");
+            document.getElementById(`grade-edit-${gradeId}`).classList.add("hidden");
+            document.getElementById(`grade-actions-${gradeId}`).classList.remove("hidden");
+            document.getElementById(`edit-grade-${gradeId}`).value = originalGrade;
+        }
+
+        async function saveGrade(gradeId) {
+            const grade = parseFloat(document.getElementById(`edit-grade-${gradeId}`).value);
+            const changed_by = document.getElementById(`edit-by-${gradeId}`).value.trim() || "Nauczyciel";
+
+            try {
+                await api(`/api/grades/${gradeId}`, {
+                    method: "PUT",
+                    body: JSON.stringify({ grade, changed_by })
+                });
+                openStudent(currentStudentId);
+            } catch (e) {
+                alert("Błąd przy aktualizacji: " + e.message);
+            }
+        }
+
+        // ========== USUWANIE (miękkie) ==========
         async function deleteGrade(gradeId) {
+            const changed_by = prompt("Kto usuwa ocenę?", "Nauczyciel");
+            if (changed_by === null) return;
             if (!confirm("Czy na pewno chcesz usunąć tę ocenę?")) return;
 
             try {
-                await api(`/api/grades/${gradeId}`, { method: "DELETE" });
+                const q = encodeURIComponent(changed_by.trim() || "Nauczyciel");
+                await api(`/api/grades/${gradeId}?changed_by=${q}`, { method: "DELETE" });
                 openStudent(currentStudentId);
             } catch (e) {
                 alert("Błąd przy usuwaniu: " + e.message);
             }
+        }
+
+        // ========== HISTORIA ==========
+        async function showHistory(gradeId) {
+            const modal = document.getElementById("history-modal");
+            const title = document.getElementById("history-title");
+            const content = document.getElementById("history-content");
+
+            title.textContent = "Ładowanie historii...";
+            content.innerHTML = `<div class="loading">Pobieranie...</div>`;
+            modal.classList.remove("hidden");
+
+            try {
+                const data = await api(`/api/grades/${gradeId}/history`);
+                title.textContent = `Historia – ${data.subject} (ocena #${data.grade_id})`;
+
+                if (!data.history || data.history.length === 0) {
+                    content.innerHTML = `<div class="empty">Brak wpisów w historii</div>`;
+                    return;
+                }
+
+                content.innerHTML = data.history.map(h => {
+                    const date = h.changed_at
+                        ? new Date(h.changed_at).toLocaleString("pl-PL")
+                        : "—";
+                    let detail = "";
+                    if (h.action === "DODANO") detail = `Ocena: ${h.new_grade}`;
+                    else if (h.action === "ZMIENIONO") detail = `${h.old_grade} → ${h.new_grade}`;
+                    else if (h.action === "USUNIETO") detail = `Usunięto ocenę ${h.old_grade}`;
+
+                    return `
+                        <div class="history-item">
+                            <div class="action">${h.action}</div>
+                            <div>${detail}</div>
+                            <div class="meta">${h.changed_by} · ${date}</div>
+                        </div>
+                    `;
+                }).join("");
+            } catch (e) {
+                content.innerHTML = `<div class="error">${e.message}</div>`;
+            }
+        }
+
+        function closeHistory(e) {
+            if (e && e.target !== e.currentTarget && e.type === "click") return;
+            document.getElementById("history-modal").classList.add("hidden");
         }
 
         // ========== START ==========

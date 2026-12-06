@@ -31,10 +31,17 @@ Frontend łączy się **wyłącznie** z backendem. Backend łączy się z bazą 
 
 1. Skopiuj plik konfiguracyjny środowiska:
    ```bash
-   cp .env.example .env.
+   cp .env.example .env
    ```
 
-2. Uzupełnij wartości w pliku `.env` (użytkownik, hasło i nazwa bazy).
+2. Uzupełnij wartości w pliku `.env`, np.:
+    ```bash
+    DB_USER=postgres
+    DB_PASSWORD=postgres
+    DB_NAME=dziennik
+    DB_HOST=db
+    DB_PORT=5432
+    ```
 
 3. Uruchom projekt:
     ```bash
@@ -46,14 +53,16 @@ Frontend łączy się **wyłącznie** z backendem. Backend łączy się z bazą 
     - Dokumentacja interaktywna API (Swagger): http://localhost:3000/docs
 
     Zatrzymanie:
-        ```bash
-        docker compose down
-        ```
+    ```bash
+    docker compose down
+    ```
 
     Usunięcie danych bazy (reset):
-        ```bash
-        docker compose down -v
-        ```
+    ```bash
+    docker compose down -v
+    ```
+    > **Uwaga**: Postgres ustawia użytkownika i hasło tylko przy pierwszym uruchomieniu (pusty volume).
+    > Po zmianie hasła w .env wykonaj docker compose down -v i uruchom ponownie.
 
 ## Struktura projektu
 
@@ -80,6 +89,8 @@ Wszystkie endpointy zwracają i przyjmują dane w formacie JSON.
 
 Base URL: `http://localhost:3000`
 
+Dozwolone wartości ocen: `2.0`, `2.5`, `3.0`, `3.5`, `4.0`, `4.5`, `5.0`.
+
 ### Health check
 
 ```
@@ -88,7 +99,7 @@ GET /health
 
 #### Odpowiedź (200):
 
-```
+```JSON
 {
   "status": "ok",
   "db": "connected"
@@ -105,7 +116,7 @@ GET /api/students
 
 #### Odpowiedź (200):
 
-```
+```JSON
 [
   {
     "id": 1,
@@ -126,9 +137,11 @@ GET /api/students
 GET /api/students/{id}
 ```
 
+Zwraca ucznia oraz listę ocen z `is_deleted = false`.
+
 #### Odpowiedź (200):
 
-```
+```JSON
 {
   "id": 1,
   "first_name": "Jan",
@@ -138,13 +151,15 @@ GET /api/students/{id}
       "id": 1,
       "student_id": 1,
       "subject": "Matematyka",
-      "grade": 4.5
+      "grade": 4.5,
+      "is_deleted": false
     },
     {
       "id": 2,
       "student_id": 1,
       "subject": "Fizyka",
-      "grade": 3.0
+      "grade": 3.0,
+      "is_deleted": false
     }
   ]
 }
@@ -152,7 +167,7 @@ GET /api/students/{id}
 
 #### Błąd (404):
 
-```
+```JSON
 {
   "detail": "Nie znaleziono takiego ucznia"
 }
@@ -169,19 +184,20 @@ Content-Type: application/json
 
 #### Body:
 
-```
+```JSON
 {
   "student_id": 1,
   "subject": "Matematyka",
-  "grade": 4.5
+  "grade": 4.5,
+  "changed_by": "dr Marek Zieliński"
 }
 ```
 
-Dozwolone wartości oceny: `1.0`, `1.5`, `2.0`, `2.5`, `3.0`, `3.5`, `4.0`, `4.5`, `5.0`, `5.5`, `6.0`.
+Pole `changed_by` jest opcjonalne (domyślnie `"Nauczyciel"`).
 
 #### Odpowiedź (201):
 
-```
+```JSON
 {
   "message": "Dodano ocenę",
   "id": 3
@@ -190,26 +206,69 @@ Dozwolone wartości oceny: `1.0`, `1.5`, `2.0`, `2.5`, `3.0`, `3.5`, `4.0`, `4.5
 
 #### Przykładowe błędy:
 
-```
+```JSON
 {
   "detail": "Nieprawidłowa wartość oceny."
 }
 ```
-```
+```JSON
 {
   "detail": "Błąd przy dodawaniu oceny, sprawdź czy student istnieje."
 }
 ```
 
-#### Usunięcie oceny
+#### Edycja oceny
 
 ```
-DELETE /api/grades/{id}
+PUT /api/grades/{id}
+Content-Type: application/json
+```
+
+#### Body:
+
+```JSON
+{
+  "grade": 5.0,
+  "changed_by": "dr Marek Zieliński"
+}
 ```
 
 #### Odpowiedź (200):
 
+```JSON
+{
+  "message": "Zaktualizowano ocenę",
+  "id": 1
+}
 ```
+
+#### Przykładowe błędy:
+
+```JSON
+{
+  "detail": "Ocena nie istnieje"
+}
+```
+
+```JSON
+{
+  "detail": "Nieprawidłowa wartość oceny."
+}
+```
+
+#### Usunięcie oceny (miękkie)
+
+```
+DELETE /api/grades/{id}?changed_by=Nauczyciel
+```
+
+Ocena nie jest fizycznie usuwana z bazy – ustawiane jest `is_deleted = true`.
+
+Wpis trafia do historii zmian.
+
+#### Odpowiedź (200):
+
+```JSON
 {
   "message": "Usunięto ocenę"
 }
@@ -217,31 +276,78 @@ DELETE /api/grades/{id}
 
 #### Błąd (404):
 
-```
+```JSON
 {
   "detail": "Ocena nie istnieje"
 }
 ```
 
+#### Historia zmian oceny
+
+```
+GET /api/grades/{id}/history
+```
+
+#### Odpowiedź (200):
+
+```JSON
+{
+  "grade_id": 1,
+  "subject": "Matematyka",
+  "history": [
+    {
+      "id": 1,
+      "grade_id": 1,
+      "action": "DODANO",
+      "old_grade": null,
+      "new_grade": 4.0,
+      "changed_by": "dr Marek Zieliński",
+      "changed_at": "2026-12-03T10:00:00"
+    },
+    {
+      "id": 2,
+      "grade_id": 1,
+      "action": "ZMIENIONO",
+      "old_grade": 4.0,
+      "new_grade": 4.5,
+      "changed_by": "dr Marek Zieliński",
+      "changed_at": "2026-12-05T14:30:00"
+    }
+  ]
+}
+```
+
+#### Błąd (404):
+
+```JSON
+{
+  "detail": "Ocena nie istnieje"
+}
+```
+
+Możliwe wartości action: `DODANO`, `ZMIENIONO`, `USUNIETO`.
+
 ## Frontend
 
 Frontend zawiera dwa widoki:
-1. Lista uczniów – pobierana z GET /api/students
-2. Szczegóły ucznia – oceny ucznia + możliwość dodawania i usuwania ocen
+1. Lista uczniów – pobierana z `GET /api/students`
+2. Szczegóły ucznia – oceny + dodawanie, edycja, usuwanie i podgląd historii
+
+Funkcje interfejsu:
+- dodawanie oceny (`POST /api/grades`) z polem „Wystawił” (`changed_by`)
+- edycja oceny (`PUT /api/grades/{id}`)
+- usuwanie oceny (`DELETE /api/grades/{id}?changed_by=...`) – miękkie
+- historia zmian oceny (`GET /api/grades/{id}/history`)
 
 Komunikacja odbywa się wyłącznie przez API backendu (fetch + JSON).
 
 ## Baza danych
 
 Przy pierwszym uruchomieniu kontenera bazy wykonywany jest skrypt `db/init.sql`, który:
-- tworzy tabele `students` i `grades`,
+- tworzy tabele `students`, `grades` i `grades_history`,
 - wstawia przykładowych uczniów i oceny.
 
+Tabela grades ma kolumnę `is_deleted` (miękkie usuwanie).
+Tabela `grades_history` przechowuje historię operacji: `DODANO`, `ZMIENIONO`, `USUNIETO`.
+
 Dane są przechowywane w volume Docker (`db_data`), więc przetrwają restart kontenerów.
-
-## Status projektu
-
-- Szkielet 3 kontenerów (frontend + backend + baza)
-- API backendu (uczniowie + oceny)
-- Frontend współpracujący z aktualnym API (2 widoki)
-- Dokumentacja API w README
