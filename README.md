@@ -27,42 +27,45 @@ Frontend łączy się **wyłącznie** z backendem. Backend łączy się z bazą 
 - Docker
 - Docker Compose
 
-### Kroki
+### Start z czystego klonu
 
-1. Skopiuj plik konfiguracyjny środowiska:
-   ```bash
-   cp .env.example .env
-   ```
+```bash
+git clone https://github.com/advancedDummy/dziennik-ocen.git
+cd dziennik-ocen
+docker compose up --build
+```
 
-2. Uzupełnij wartości w pliku `.env`, np.:
-    ```bash
-    DB_USER=postgres
-    DB_PASSWORD=postgres
-    DB_NAME=dziennik
-    DB_HOST=db
-    DB_PORT=5432
-    ```
+> Opcjonalnie: `cp .env.example .env` i zmień hasła. Compose ma wartości domyślne.
 
-3. Uruchom projekt:
-    ```bash
-    docker compose up --build
-    ```
-    Aplikacja będzie dostępna pod adresami:
-    - Frontend: http://localhost
-    - Backend (API): http://localhost:3000
-    - Dokumentacja interaktywna API (Swagger): http://localhost:3000/docs
+### Aplikacja
 
-    Zatrzymanie:
-    ```bash
-    docker compose down
-    ```
+- Frontend: [localhost](http://localhost/)
+- Backend API: [localhost](http://localhost:3000/)
+- Swagger: [localhost/docs](http://localhost:3000/docs)
 
-    Usunięcie danych bazy (reset):
-    ```bash
-    docker compose down -v
-    ```
-    > **Uwaga**: Postgres ustawia użytkownika i hasło tylko przy pierwszym uruchomieniu (pusty volume).
-    > Po zmianie hasła w .env wykonaj docker compose down -v i uruchom ponownie.
+### Zatrzymanie
+
+```bash
+docker compose down
+```
+
+### Reset bazy (usuwa volume)
+
+```bash
+docker compose down -v
+```
+
+## Testy
+
+Testy automatyczne (`pytest`) pokrywają endpointy API, kody błędów `400`/`404` oraz historię zmian.
+
+```bash
+# 1. Uruchom stack
+docker compose up -d --build
+
+# 2. Poczekaj aż backend będzie healthy, potem:
+docker compose exec backend pytest -v
+```
 
 ## Struktura projektu
 
@@ -351,3 +354,9 @@ Tabela grades ma kolumnę `is_deleted` (miękkie usuwanie).
 Tabela `grades_history` przechowuje historię operacji: `DODANO`, `ZMIENIONO`, `USUNIETO`.
 
 Dane są przechowywane w volume Docker (`db_data`), więc przetrwają restart kontenerów.
+
+## Healthcheck i zależności
+
+- `db` – `pg_isready`, backend czeka: `depends_on: condition: service_healthy`
+- `backend` – HTTP `/health`, frontend czeka: `depends_on: condition: service_healthy`
+- Sieć: jawnie zdefiniowana `app_network`
