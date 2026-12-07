@@ -360,3 +360,11 @@ Dane są przechowywane w volume Docker (`db_data`), więc przetrwają restart ko
 - `db` – `pg_isready`, backend czeka: `depends_on: condition: service_healthy`
 - `backend` – HTTP `/health`, frontend czeka: `depends_on: condition: service_healthy`
 - Sieć: jawnie zdefiniowana `app_network`
+
+## Wykorzystanie narzędzi AI
+
+Narzędzia AI zostały wykorzystane w projekcie pomocniczo w następujących obszarach:
+- wygenerowanie fikcyjnych danych startowych w pliku `db/init.sql`
+- przygotowanie powtarzalnych przypadków testowych dla biblioteki w `backend/test_main.py`
+- wsparcie przy strukturze widoku tabeli historii zmian we frontendzie oraz formatowaniu dokumentacji w `README.md`
+- konsultacje techniczne dotyczące składni SQL oraz konfiguracji sieciowej kontenerów.
