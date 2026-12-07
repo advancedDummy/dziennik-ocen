@@ -90,9 +90,12 @@ def get_student(student_id: int):
         # błąd 404 (Not Found) jesli nie ma takiego ucznia
         raise HTTPException(status_code=404, detail="Nie znaleziono takiego ucznia")    
         
-    # drugie zapytanie o aktywne oceny (pomijamy miękko usunięte: is_deleted = TRUE)
-    cursor.execute("SELECT * FROM grades WHERE student_id = %s AND is_deleted = FALSE ORDER BY id ASC;", (student_id,))
-    student['grades'] = cursor.fetchall()           # wklejenie w nowym 'grades' listy ocen
+    # Pobranie wszystkich ocen ucznia włącznie z usunietymi
+    cursor.execute(
+        "SELECT * FROM grades WHERE student_id = %s ORDER BY is_deleted ASC, id ASC;",
+        (student_id,)
+    )
+    student['grades'] = cursor.fetchall()
     conn.close()
     return student
 
