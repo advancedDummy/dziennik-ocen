@@ -96,13 +96,13 @@ Dozwolone wartości ocen: `2.0`, `2.5`, `3.0`, `3.5`, `4.0`, `4.5`, `5.0`.
 
 ### Health check
 
-```
+```text
 GET /health
 ```
 
 #### Odpowiedź (200):
 
-```JSON
+```json
 {
   "status": "ok",
   "db": "connected"
@@ -113,13 +113,13 @@ GET /health
 
 #### Lista uczniów
 
-```
+```text
 GET /api/students
 ```
 
 #### Odpowiedź (200):
 
-```JSON
+```json
 [
   {
     "id": 1,
@@ -136,15 +136,15 @@ GET /api/students
 
 #### Szczegóły ucznia + jego oceny
 
-```
+```text
 GET /api/students/{id}
 ```
 
-Zwraca ucznia oraz listę ocen z `is_deleted = false`.
+Zwraca dane ucznia oraz listę wszystkich jego ocen (aktywne z `is_deleted: false` na górze listy, a miękko usunięte z `is_deleted: true` na dole, aby umożliwić podgląd ich historii).
 
 #### Odpowiedź (200):
 
-```JSON
+```json
 {
   "id": 1,
   "first_name": "Jan",
@@ -162,7 +162,7 @@ Zwraca ucznia oraz listę ocen z `is_deleted = false`.
       "student_id": 1,
       "subject": "Fizyka",
       "grade": 3.0,
-      "is_deleted": false
+      "is_deleted": true
     }
   ]
 }
@@ -170,24 +170,26 @@ Zwraca ucznia oraz listę ocen z `is_deleted = false`.
 
 #### Błąd (404):
 
-```JSON
+```json
 {
   "detail": "Nie znaleziono takiego ucznia"
 }
 ```
 
+---
+
 ### Oceny
 
 #### Dodanie oceny
 
-```
+```text
 POST /api/grades
 Content-Type: application/json
 ```
 
 #### Body:
 
-```JSON
+```json
 {
   "student_id": 1,
   "subject": "Matematyka",
@@ -196,25 +198,26 @@ Content-Type: application/json
 }
 ```
 
-Pole `changed_by` jest opcjonalne (domyślnie `"Nauczyciel"`).
+Pole `changed_by` jest opcjonalne (domyślnie `"Nauczyciel"`). Zdarzenie zapisywane jest w tabeli `grades_history` z akcją `DODANO`.
 
 #### Odpowiedź (201):
 
-```JSON
+```json
 {
   "message": "Dodano ocenę",
-  "id": 3
+  "id": 13
 }
 ```
 
-#### Przykładowe błędy:
+#### Przykładowe błędy (400):
 
-```JSON
+```json
 {
   "detail": "Nieprawidłowa wartość oceny."
 }
 ```
-```JSON
+
+```json
 {
   "detail": "Błąd przy dodawaniu oceny, sprawdź czy student istnieje."
 }
@@ -222,38 +225,40 @@ Pole `changed_by` jest opcjonalne (domyślnie `"Nauczyciel"`).
 
 #### Edycja oceny
 
-```
+```text
 PUT /api/grades/{id}
 Content-Type: application/json
 ```
 
 #### Body:
 
-```JSON
+```json
 {
   "grade": 5.0,
   "changed_by": "dr Marek Zieliński"
 }
 ```
 
+Aktualizuje ocenę i zapisuje w historii wpis `ZMIENIONO` wraz z poprzednią i nową wartością.
+
 #### Odpowiedź (200):
 
-```JSON
+```json
 {
   "message": "Zaktualizowano ocenę",
   "id": 1
 }
 ```
 
-#### Przykładowe błędy:
+#### Przykładowe błędy (404 / 400):
 
-```JSON
+```json
 {
   "detail": "Ocena nie istnieje"
 }
 ```
 
-```JSON
+```json
 {
   "detail": "Nieprawidłowa wartość oceny."
 }
@@ -261,25 +266,23 @@ Content-Type: application/json
 
 #### Usunięcie oceny (miękkie)
 
-```
+```text
 DELETE /api/grades/{id}?changed_by=Nauczyciel
 ```
 
-Ocena nie jest fizycznie usuwana z bazy – ustawiane jest `is_deleted = true`.
-
-Wpis trafia do historii zmian.
+Ocena nie jest fizycznie kasowana z bazy danych – ustawiana jest flaga `is_deleted = true`, a w tabeli `grades_history` zapisywany jest wpis z akcją `USUNIETO`.
 
 #### Odpowiedź (200):
 
-```JSON
+```json
 {
-  "message": "Usunięto ocenę"
+  "message": "Usunito ocenę"
 }
 ```
 
 #### Błąd (404):
 
-```JSON
+```json
 {
   "detail": "Ocena nie istnieje"
 }
@@ -287,13 +290,15 @@ Wpis trafia do historii zmian.
 
 #### Historia zmian oceny
 
-```
+```text
 GET /api/grades/{id}/history
 ```
 
+Zwraca chronologiczną listę wszystkich operacji wykonanych na danej ocenie (również dla ocen przeniesionych do archiwum). Możliwe wartości pola `action`: `DODANO`, `ZMIENIONO`, `USUNIETO`.
+
 #### Odpowiedź (200):
 
-```JSON
+```json
 {
   "grade_id": 1,
   "subject": "Matematyka",
@@ -322,27 +327,25 @@ GET /api/grades/{id}/history
 
 #### Błąd (404):
 
-```JSON
+```json
 {
   "detail": "Ocena nie istnieje"
 }
 ```
 
-Możliwe wartości action: `DODANO`, `ZMIENIONO`, `USUNIETO`.
-
 ## Frontend
 
-Frontend zawiera dwa widoki:
-1. Lista uczniów – pobierana z `GET /api/students`
-2. Szczegóły ucznia – oceny + dodawanie, edycja, usuwanie i podgląd historii
+Frontend zawiera dwa główne widoki:
+1. **Lista uczniów** – pobierana z `GET /api/students`.
+2. **Szczegóły ucznia** – tabela ocen oraz formularz dodawania nowych wpisów.
 
 Funkcje interfejsu:
-- dodawanie oceny (`POST /api/grades`) z polem „Wystawił” (`changed_by`)
-- edycja oceny (`PUT /api/grades/{id}`)
-- usuwanie oceny (`DELETE /api/grades/{id}?changed_by=...`) – miękkie
-- historia zmian oceny (`GET /api/grades/{id}/history`)
+* dodawanie oceny (`POST /api/grades`) z określeniem autora zmiany (`changed_by`),
+* edycja oceny w wierszu (`PUT /api/grades/{id}`),
+* miękkie usuwanie oceny (`DELETE /api/grades/{id}?changed_by=...`) – usunięta ocena pozostaje widoczna na dole listy jako wyszarzona i przekreślona z etykietą `usunięta` oraz aktywnym przyciskiem **Historia**,
+* podgląd pełnej historii zmian w oknie modalnym (`GET /api/grades/{id}/history`).
 
-Komunikacja odbywa się wyłącznie przez API backendu (fetch + JSON).
+Komunikacja z backendem odbywa się wyłącznie za pośrednictwem REST API (`fetch` + JSON).
 
 ## Baza danych
 
