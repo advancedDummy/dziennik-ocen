@@ -119,6 +119,30 @@
             font-size: 1.1rem;
         }
 
+        .grade-deleted {
+            background: #f8fafc;
+            color: var(--muted);
+        }
+
+        .grade-deleted .subject-name,
+        .grade-deleted .grade-value {
+            text-decoration: line-through;
+            opacity: 0.7;
+        }
+
+        .badge-deleted {
+            display: inline-block;
+            margin-left: 0.5rem;
+            padding: 0.1rem 0.45rem;
+            font-size: 0.72rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            background: #fee2e2;
+            color: #991b1b;
+            border-radius: 4px;
+            text-decoration: none !important;
+        }
+
         .btn {
             display: inline-flex;
             align-items: center;
@@ -241,6 +265,9 @@
             color: var(--primary);
         }
 
+        .history-item .action.deleted { color: var(--danger); }
+        .history-item .action.added { color: var(--success); }
+
         .history-item .meta {
             color: var(--muted);
             font-size: 0.8rem;
@@ -326,7 +353,7 @@
     </div>
 
     <script>
-        const API = "http://localhost:3000";
+        const API = `http://${window.location.hostname}:3000`;
         const ALLOWED_GRADES = [2, 2.5, 3, 3.5, 4, 4.5, 5];
         let currentStudentId = null;
 
@@ -426,27 +453,48 @@
                         </tr>
                     </thead>
                     <tbody>
-                        ${grades.map(g => `
-                            <tr id="grade-row-${g.id}">
-                                <td>${g.subject}</td>
-                                <td>
-                                    <span class="grade-value" id="grade-val-${g.id}">${g.grade}</span>
-                                    <span id="grade-edit-${g.id}" class="hidden edit-row">
-                                        <select id="edit-grade-${g.id}">${gradeOptions(g.grade)}</select>
-                                        <input type="text" id="edit-by-${g.id}" value="Nauczyciel" placeholder="Wystawił" style="min-width:100px;">
-                                        <button class="btn btn-primary btn-sm" onclick="saveGrade(${g.id})">Zapisz</button>
-                                        <button class="btn btn-secondary btn-sm" onclick="cancelEdit(${g.id}, ${g.grade})">Anuluj</button>
-                                    </span>
-                                </td>
-                                <td>
-                                    <div class="actions" id="grade-actions-${g.id}">
-                                        <button class="btn btn-secondary btn-sm" onclick="startEdit(${g.id})">Edytuj</button>
-                                        <button class="btn btn-secondary btn-sm" onclick="showHistory(${g.id})">Historia</button>
-                                        <button class="btn btn-danger btn-sm" onclick="deleteGrade(${g.id})">Usuń</button>
-                                    </div>
-                                </td>
-                            </tr>
-                        `).join("")}
+                        ${grades.map(g => {
+                            if (g.is_deleted) {
+                                return `
+                                    <tr id="grade-row-${g.id}" class="grade-deleted">
+                                        <td>
+                                            <span class="subject-name">${g.subject}</span>
+                                            <span class="badge-deleted">usunięta</span>
+                                        </td>
+                                        <td>
+                                            <span class="grade-value">${g.grade}</span>
+                                        </td>
+                                        <td>
+                                            <div class="actions">
+                                                <button class="btn btn-secondary btn-sm" onclick="showHistory(${g.id})">Historia</button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                `;
+                            }
+
+                            return `
+                                <tr id="grade-row-${g.id}">
+                                    <td><span class="subject-name">${g.subject}</span></td>
+                                    <td>
+                                        <span class="grade-value" id="grade-val-${g.id}">${g.grade}</span>
+                                        <span id="grade-edit-${g.id}" class="hidden edit-row">
+                                            <select id="edit-grade-${g.id}">${gradeOptions(g.grade)}</select>
+                                            <input type="text" id="edit-by-${g.id}" value="Nauczyciel" placeholder="Wystawił" style="min-width:100px;">
+                                            <button class="btn btn-primary btn-sm" onclick="saveGrade(${g.id})">Zapisz</button>
+                                            <button class="btn btn-secondary btn-sm" onclick="cancelEdit(${g.id}, ${g.grade})">Anuluj</button>
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <div class="actions" id="grade-actions-${g.id}">
+                                            <button class="btn btn-secondary btn-sm" onclick="startEdit(${g.id})">Edytuj</button>
+                                            <button class="btn btn-secondary btn-sm" onclick="showHistory(${g.id})">Historia</button>
+                                            <button class="btn btn-danger btn-sm" onclick="deleteGrade(${g.id})">Usuń</button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            `;
+                        }).join("")}
                     </tbody>
                 </table>
             `;
@@ -548,13 +596,20 @@
                         ? new Date(h.changed_at).toLocaleString("pl-PL")
                         : "—";
                     let detail = "";
-                    if (h.action === "DODANO") detail = `Ocena: ${h.new_grade}`;
-                    else if (h.action === "ZMIENIONO") detail = `${h.old_grade} → ${h.new_grade}`;
-                    else if (h.action === "USUNIETO") detail = `Usunięto ocenę ${h.old_grade}`;
+                    let actionClass = "";
+                    if (h.action === "DODANO") {
+                        detail = `Ocena: ${h.new_grade}`;
+                        actionClass = "added";
+                    } else if (h.action === "ZMIENIONO") {
+                        detail = `${h.old_grade} → ${h.new_grade}`;
+                    } else if (h.action === "USUNIETO") {
+                        detail = `Usunięto ocenę ${h.old_grade}`;
+                        actionClass = "deleted";
+                    }
 
                     return `
                         <div class="history-item">
-                            <div class="action">${h.action}</div>
+                            <div class="action ${actionClass}">${h.action}</div>
                             <div>${detail}</div>
                             <div class="meta">${h.changed_by} · ${date}</div>
                         </div>
